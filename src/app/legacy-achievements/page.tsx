@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { animate, motion, useInView } from "framer-motion";
-import { ArrowRight, Check, Newspaper } from "lucide-react";
+import { ArrowRight, Newspaper } from "lucide-react";
 import SubpageHeader from "../components/SubpageHeader";
 import { COUNT_UP_STATS, PRESS_CLIPPINGS } from "@/data/helios";
 
@@ -147,7 +147,6 @@ interface MediaStory {
   headline: string;
   date: string;
   badge: string;
-  footerTag: string;
   summary: string;
   highlights: string[];
   matchKeywords: string[];
@@ -155,12 +154,11 @@ interface MediaStory {
 }
 
 const FEATURED_MEDIA_STORY: MediaStory = {
-  id: "news2",
+  id: "news1-n",
   outlet: "State Leadership Showcase",
   headline: "DJS Helios Solar Innovation Presented to State Leadership",
   date: "2018",
   badge: "Lead Feature Article",
-  footerTag: "State Leadership Summit",
   summary:
     "Team DJS Helios presenting their custom solar vehicle technology and championship trophies directly to Maharashtra State Leadership at an official tech summit.",
   highlights: [
@@ -168,18 +166,24 @@ const FEATURED_MEDIA_STORY: MediaStory = {
     "Recognized for pioneering student EV research in Maharashtra",
     "Demonstrated custom solar array & chassis innovation",
   ],
-  matchKeywords: ["leadership", "chief minister", "fadnavis", "state", "summit"],
+  matchKeywords: [
+    "news1-n",
+    "leadership",
+    "chief minister",
+    "fadnavis",
+    "state",
+    "summit",
+  ],
   fallbackIndex: 0,
 };
 
 const GRID_MEDIA_STORIES: MediaStory[] = [
   {
-    id: "news1",
+    id: "news2-n",
     outlet: "National Educational Press",
     headline: "25 Engineering Students Build Zero-Emission Solar Car in 9 Months",
     date: "2017",
     badge: "Make In India Pioneer",
-    footerTag: "Press Archive",
     summary:
       "Featured DJSCE Mechanical, Electronics & Production students for constructing a dual-charging 45 km/h solar vehicle without ready-made imported equipment.",
     highlights: [
@@ -187,7 +191,7 @@ const GRID_MEDIA_STORIES: MediaStory[] = [
       "Dual solar & electrical simultaneous charge-and-drive system",
       "Promoted Make in India mission for affordable clean mobility",
     ],
-    matchKeywords: ["25", "9 months", "educational", "make in india"],
+    matchKeywords: ["news2-n", "25", "9 months", "educational", "make in india"],
     fallbackIndex: 1,
   },
   {
@@ -197,7 +201,6 @@ const GRID_MEDIA_STORIES: MediaStory[] = [
       "Runs on Solar & Electricity: Mumbai's First Student Solar Automobile",
     date: "2017",
     badge: "FPJ Special Feature",
-    footerTag: "Press Archive",
     summary:
       "Highlighted DJS Helios as the first engineering group from Mumbai to build a dual-powered electric solar car capable of an 80 km operational radius.",
     highlights: [
@@ -215,7 +218,6 @@ const GRID_MEDIA_STORIES: MediaStory[] = [
       "DJS Helios Wins International Accolades & Sweeps Dual Championships",
     date: "2018",
     badge: "DNA National Press",
-    footerTag: "Press Archive",
     summary:
       "Covered DJS Helios dominating both the Indo Asian Solar Challenge (IASC 2018) and ESVC 2018 to establish Asia-Pacific student leadership.",
     highlights: [
@@ -233,7 +235,6 @@ const GRID_MEDIA_STORIES: MediaStory[] = [
       "Futuristic Clean Mobility: Student Solar Vehicle Achieving 45 km/h Speed",
     date: "2017 – 2018",
     badge: "Regional Tech Feature",
-    footerTag: "Press Archive",
     summary:
       "Detailed regional coverage analyzing the structural cost-efficiency, 4-hour solar charging time, and battery power controller developed by DJS Helios.",
     highlights: [
@@ -247,10 +248,9 @@ const GRID_MEDIA_STORIES: MediaStory[] = [
 ];
 
 function resolveClippingImage(story: MediaStory, usedIndices: Set<number>) {
-  // 1. Try matching existing PRESS_CLIPPINGS entry by outlet/title keywords
   const matchedIdx = PRESS_CLIPPINGS.findIndex((clip, idx) => {
     if (usedIndices.has(idx)) return false;
-    const haystack = `${clip.outlet} ${clip.title} ${clip.alt}`.toLowerCase();
+    const haystack = `${clip.outlet} ${clip.title} ${clip.alt} ${clip.image}`.toLowerCase();
     return story.matchKeywords.some((kw) => haystack.includes(kw));
   });
 
@@ -262,7 +262,6 @@ function resolveClippingImage(story: MediaStory, usedIndices: Set<number>) {
     };
   }
 
-  // 2. Fallback to the next unused clipping in PRESS_CLIPPINGS
   const fallbackIdx =
     !usedIndices.has(story.fallbackIndex) && PRESS_CLIPPINGS[story.fallbackIndex]
       ? story.fallbackIndex
@@ -503,7 +502,7 @@ export default function LegacyAchievementsPage() {
               </div>
 
               {/* Right Editorial Story */}
-              <div className="lg:col-span-6 p-6 sm:p-8 lg:p-9 flex flex-col justify-between text-left">
+              <div className="lg:col-span-6 p-6 sm:p-8 lg:p-9 flex flex-col justify-center text-left">
                 <div>
                   <span className="inline-block px-3 py-1 bg-[#F2B84B]/12 border-l-2 border-[#F2B84B] font-display text-[11px] font-bold uppercase tracking-[0.12em] text-[#F2B84B] mb-4">
                     {featuredMedia.badge}
@@ -517,25 +516,13 @@ export default function LegacyAchievementsPage() {
                     {featuredMedia.summary}
                   </p>
 
-                  <ul className="mt-5 pt-4 border-t border-white/12 space-y-2.5">
+                  <ul className="mt-5 pt-4 border-t border-white/12 list-disc pl-5 space-y-2 marker:text-[#F2B84B]">
                     {featuredMedia.highlights.map((point) => (
-                      <li
-                        key={point}
-                        className="flex items-start gap-2.5 text-[13.5px] text-zinc-200"
-                      >
-                        <Check
-                          className="h-4 w-4 text-[#F2B84B] shrink-0 mt-0.5"
-                          aria-hidden="true"
-                        />
-                        <span>{point}</span>
+                      <li key={point} className="text-[13.5px] text-zinc-200">
+                        {point}
                       </li>
                     ))}
                   </ul>
-                </div>
-
-                <div className="mt-6 pt-3.5 border-t border-white/12 flex items-center justify-between font-display text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-500">
-                  <span>{featuredMedia.footerTag}</span>
-                  <span className="text-[#F2B84B]">Verified Coverage</span>
                 </div>
               </div>
             </motion.article>
@@ -596,30 +583,13 @@ export default function LegacyAchievementsPage() {
                         {news.summary}
                       </p>
 
-                      <ul className="mt-4 pt-4 border-t border-white/10 space-y-2">
+                      <ul className="mt-4 pt-4 border-t border-white/10 list-disc pl-5 space-y-1.5 marker:text-[#F2B84B]">
                         {news.highlights.map((point) => (
-                          <li
-                            key={point}
-                            className="flex items-start gap-2 text-[13px] text-zinc-300"
-                          >
-                            <Check
-                              className="h-3.5 w-3.5 text-[#F2B84B] shrink-0 mt-0.5"
-                              aria-hidden="true"
-                            />
-                            <span>{point}</span>
+                          <li key={point} className="text-[13px] text-zinc-300">
+                            {point}
                           </li>
                         ))}
                       </ul>
-                    </div>
-                  </div>
-
-                  {/* Card Footer */}
-                  <div className="px-6 sm:px-7 pb-6">
-                    <div className="pt-3 border-t border-white/10 flex items-center justify-between font-display text-[10.5px] font-bold uppercase tracking-[0.14em] text-zinc-500">
-                      <span>{news.footerTag}</span>
-                      <span className="text-[#F2B84B]/90">
-                        Verified Article
-                      </span>
                     </div>
                   </div>
                 </motion.article>

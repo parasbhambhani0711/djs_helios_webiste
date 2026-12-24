@@ -524,14 +524,14 @@ export const PRESS_CLIPPINGS: PressClipping[] = [
     title: "Mumbai's student-built solar car makes national debut",
     outlet: "Press Coverage",
     year: "2017",
-    image: "/hall-of-fame/media/news1.png",
+    image: "/hall-of-fame/media/news1-n.jpg",
     alt: "News coverage featuring DJS Helios debut solar car in 2017",
   },
   {
     title: "DJS Helios wins both national solar championships",
     outlet: "Print Feature",
     year: "2018",
-    image: "/hall-of-fame/media/news2.jpg",
+    image: "/hall-of-fame/media/news2-n.png",
     alt: "Newspaper feature celebrating DJS Helios 2018 double national championship win",
   },
   {

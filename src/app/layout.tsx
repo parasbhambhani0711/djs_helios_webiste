@@ -5,7 +5,6 @@ import StickyNav from "./components/StickyNav";
 import Footer from "./components/Footer";
 import ScrollProgress from "./components/ScrollProgress";
 import ScrollToTopOnRoute from "./components/ScrollToTopOnRoute";
-import ThemeSwitcher from "./components/ThemeSwitcher";
 import "./globals.css";
 
 const chakraPetch = Chakra_Petch({
@@ -19,8 +18,6 @@ const outfit = Outfit({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
 });
-
-const THEME_INIT_SCRIPT = `(function(){try{var v=["helios-gold","solar-yellow","solar-orange","ev-green","track-red","light-yellow-orange","yellow-green","orange-green","full-spectrum"];var p=new URLSearchParams(window.location.search).get("theme");var s=localStorage.getItem("helios-theme-preview");var t=(p&&v.indexOf(p)>-1)?p:((s&&v.indexOf(s)>-1)?s:"helios-gold");document.documentElement.setAttribute("data-theme",t);}catch(e){}})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -53,13 +50,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      data-theme="helios-gold"
       suppressHydrationWarning
       className={`${chakraPetch.variable} ${outfit.variable} h-full antialiased`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
       <body className="min-h-full flex flex-col relative bg-black text-white">
         <a href="#main-content" className="skip-link">
           Skip to main content
@@ -76,7 +69,6 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
-          <ThemeSwitcher />
         </MotionConfig>
       </body>
     </html>

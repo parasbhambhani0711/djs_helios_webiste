@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, ChevronLeft, ChevronRight, Expand, Play } from "lucide-react";
@@ -20,187 +13,6 @@ import {
 } from "@/data/gallery";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-
-// In-memory cache of captured video initial-frame JPEG data URLs
-const frameCache = new Map<string, string>();
-const frameSubscribers = new Map<string, Set<() => void>>();
-const captureQueue: string[] = [];
-const queuedSet = new Set<string>();
-let activeCaptures = 0;
-const MAX_CONCURRENT_CAPTURES = 2;
-
-function saveVideoFrame(src: string, dataUrl: string) {
-  frameCache.set(src, dataUrl);
-  const subs = frameSubscribers.get(src);
-  if (subs) {
-    for (const cb of subs) {
-      cb();
-    }
-    frameSubscribers.delete(src);
-  }
-}
-
-function drawVideoFrameToDataUrl(video: HTMLVideoElement): string | null {
-  if (!video.videoWidth || !video.videoHeight) return null;
-  try {
-    const maxDim = 240;
-    const scale = Math.min(
-      1,
-      maxDim / Math.max(video.videoWidth, video.videoHeight)
-    );
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
-    return dataUrl.length > 32 ? dataUrl : null;
-  } catch {
-    return null;
-  }
-}
-
-function captureFromLiveVideo(video: HTMLVideoElement, src: string) {
-  if (frameCache.has(src)) return;
-  const dataUrl = drawVideoFrameToDataUrl(video);
-  if (dataUrl) {
-    saveVideoFrame(src, dataUrl);
-  }
-}
-
-function drainCaptureQueue() {
-  while (
-    activeCaptures < MAX_CONCURRENT_CAPTURES &&
-    captureQueue.length > 0
-  ) {
-    const src = captureQueue.shift();
-    if (!src) continue;
-    queuedSet.delete(src);
-
-    if (frameCache.has(src) || !frameSubscribers.has(src)) continue;
-
-    activeCaptures += 1;
-    const video = document.createElement("video");
-    video.muted = true;
-    video.playsInline = true;
-    video.preload = "auto";
-
-    let finished = false;
-    let fallbackUrl: string | null = null;
-    const timers: { seek?: number; overall?: number } = {};
-
-    const finish = (finalUrl: string | null) => {
-      if (finished) return;
-      finished = true;
-      if (timers.seek !== undefined) window.clearTimeout(timers.seek);
-      if (timers.overall !== undefined) window.clearTimeout(timers.overall);
-      video.removeEventListener("loadeddata", onLoadedData);
-      video.removeEventListener("seeked", onSeeked);
-      video.removeEventListener("error", onError);
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-      if (finalUrl && !frameCache.has(src)) {
-        saveVideoFrame(src, finalUrl);
-      }
-      activeCaptures -= 1;
-      drainCaptureQueue();
-    };
-
-    const onSeeked = () => {
-      const url = drawVideoFrameToDataUrl(video);
-      finish(url ?? fallbackUrl);
-    };
-
-    const onLoadedData = () => {
-      if (frameCache.has(src)) {
-        finish(null);
-        return;
-      }
-      fallbackUrl = drawVideoFrameToDataUrl(video);
-      const dur = video.duration;
-      if (Number.isFinite(dur) && dur > 0.3) {
-        timers.seek = window.setTimeout(() => finish(fallbackUrl), 1200);
-        try {
-          video.currentTime = Math.min(0.15, dur * 0.05);
-          return;
-        } catch {
-          // Fall through to frame-0 snapshot
-        }
-      }
-      finish(fallbackUrl);
-    };
-
-    const onError = () => {
-      finish(fallbackUrl);
-    };
-
-    video.addEventListener("loadeddata", onLoadedData);
-    video.addEventListener("seeked", onSeeked);
-    video.addEventListener("error", onError);
-    timers.overall = window.setTimeout(() => finish(fallbackUrl), 8000);
-    video.src = src;
-    video.load();
-  }
-}
-
-function subscribeVideoFrame(src: string, onStoreChange: () => void) {
-  if (frameCache.has(src)) {
-    return () => {};
-  }
-
-  let subs = frameSubscribers.get(src);
-  if (!subs) {
-    subs = new Set();
-    frameSubscribers.set(src, subs);
-  }
-  subs.add(onStoreChange);
-
-  if (!queuedSet.has(src)) {
-    queuedSet.add(src);
-    captureQueue.push(src);
-    drainCaptureQueue();
-  }
-
-  return () => {
-    const current = frameSubscribers.get(src);
-    if (current) {
-      current.delete(onStoreChange);
-      if (current.size === 0) {
-        frameSubscribers.delete(src);
-      }
-    }
-  };
-}
-
-function VideoFrameThumb({
-  src,
-  className,
-}: {
-  src: string;
-  className: string;
-}) {
-  const subscribe = useCallback(
-    (onStoreChange: () => void) => subscribeVideoFrame(src, onStoreChange),
-    [src]
-  );
-
-  const frameUrl = useSyncExternalStore(
-    subscribe,
-    () => frameCache.get(src) ?? null,
-    () => null
-  );
-
-  if (!frameUrl) {
-    return <span aria-hidden="true" className="block h-full w-full bg-zinc-900" />;
-  }
-
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={frameUrl} alt="" className={className} />
-  );
-}
 
 function getGridContainerClass(total: number): string {
   if (total === 1) {
@@ -250,19 +62,6 @@ function isWideLgTile(index: number, total: number): boolean {
   return false;
 }
 
-function getRotateWrapperClass(rotate?: GalleryMediaItem["rotate"]): string {
-  if (rotate === 90) {
-    return "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[100cqh] h-[100cqw] rotate-90";
-  }
-  if (rotate === -90) {
-    return "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[100cqh] h-[100cqw] -rotate-90";
-  }
-  if (rotate === 180) {
-    return "relative h-full w-full rotate-180";
-  }
-  return "relative h-full w-full";
-}
-
 function getEnhanceClass(enhance?: boolean): string {
   return enhance ? "contrast-[1.08] saturate-[1.08] brightness-[1.03]" : "";
 }
@@ -291,7 +90,6 @@ export default function GalleryPage() {
     [selectedYear]
   );
 
-  // Allow video poster images only if unique and not reused from a photo entry
   const uniqueVideoPosters = useMemo(() => {
     const imageSrcs = new Set<string>();
     const posterCounts = new Map<string, number>();
@@ -348,7 +146,6 @@ export default function GalleryPage() {
     });
   }, []);
 
-  // Lock page scroll and focus close button only when opening/closing the modal
   useEffect(() => {
     if (!isModalOpen) return;
 
@@ -361,7 +158,6 @@ export default function GalleryPage() {
     };
   }, [isModalOpen]);
 
-  // Keyboard navigation while lightbox is open
   useEffect(() => {
     if (!isModalOpen) return;
 
@@ -387,7 +183,6 @@ export default function GalleryPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isModalOpen, visibleItems.length, closeModal]);
 
-  // Keep active thumbnail scrolled into view inside the bottom strip
   useEffect(() => {
     if (!activeItem) return;
     thumbRefs.current[activeItem.id]?.scrollIntoView({
@@ -458,7 +253,7 @@ export default function GalleryPage() {
         </div>
       </section>
 
-      {/* Dynamic Year-Wise Archive Content (Zero Empty Grid Spaces) */}
+      {/* Dynamic Year-Wise Archive Content */}
       <section ref={gallerySectionRef} className="w-full py-14 lg:py-20">
         <div className="max-w-[1160px] mx-auto px-5 sm:px-7">
           <AnimatePresence mode="wait">
@@ -491,86 +286,59 @@ export default function GalleryPage() {
                     </div>
 
                     <div className={getGridContainerClass(seasonItems.length)}>
-                      {seasonItems.map((item, idx) => {
-                        const isSideways =
-                          item.rotate === 90 || item.rotate === -90;
-                        const mediaFitClass = isSideways
-                          ? "object-contain"
-                          : "object-cover";
-
-                        return (
-                          <article
-                            key={item.id}
-                            className={`group text-left ${getTileSpanClass(
-                              idx,
-                              seasonItems.length
-                            )}`}
+                      {seasonItems.map((item, idx) => (
+                        <article
+                          key={item.id}
+                          className={`group text-left ${getTileSpanClass(
+                            idx,
+                            seasonItems.length
+                          )}`}
+                        >
+                          <button
+                            type="button"
+                            onClick={(e) => openModal(item.id, e.currentTarget)}
+                            aria-label={`Open ${item.title} (${item.yearLabel}) in enlarged viewer`}
+                            className="relative w-full h-full bg-zinc-950 overflow-hidden cursor-pointer block border border-white/10 hover:border-[#F2B84B]/80 transition-colors"
                           >
-                            <button
-                              type="button"
-                              onClick={(e) => openModal(item.id, e.currentTarget)}
-                              aria-label={`Open ${item.title} (${item.yearLabel}) in enlarged viewer`}
-                              className="relative w-full h-full bg-zinc-950 overflow-hidden cursor-pointer block border border-white/10 hover:border-[#F2B84B]/80 transition-colors"
-                            >
-                              <div
-                                className={
-                                  item.rotate
-                                    ? "absolute inset-0 overflow-hidden bg-black [container-type:size]"
-                                    : "relative w-full h-full"
+                            {item.type === "video" ? (
+                              <video
+                                src={item.src}
+                                poster={item.poster}
+                                muted
+                                loop
+                                playsInline
+                                autoPlay
+                                preload="metadata"
+                                aria-label={item.title}
+                                className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${getEnhanceClass(
+                                  item.enhance
+                                )}`}
+                              />
+                            ) : (
+                              <Image
+                                src={item.src}
+                                alt={`${item.title} — ${item.caption}`}
+                                fill
+                                sizes={
+                                  isWideLgTile(idx, seasonItems.length)
+                                    ? "(max-width: 1024px) 100vw, 66vw"
+                                    : "(max-width: 768px) 100vw, 33vw"
                                 }
-                              >
-                                <div
-                                  className={getRotateWrapperClass(item.rotate)}
-                                >
-                                  {item.type === "video" ? (
-                                    <video
-                                      src={item.src}
-                                      poster={item.poster}
-                                      muted
-                                      loop
-                                      playsInline
-                                      autoPlay
-                                      preload="metadata"
-                                      onLoadedData={(e) =>
-                                        captureFromLiveVideo(
-                                          e.currentTarget,
-                                          item.src
-                                        )
-                                      }
-                                      aria-label={item.title}
-                                      className={`h-full w-full ${mediaFitClass} transition-transform duration-500 group-hover:scale-105 ${getEnhanceClass(
-                                        item.enhance
-                                      )}`}
-                                    />
-                                  ) : (
-                                    <Image
-                                      src={item.src}
-                                      alt={`${item.title} — ${item.caption}`}
-                                      fill
-                                      sizes={
-                                        isWideLgTile(idx, seasonItems.length)
-                                          ? "(max-width: 1024px) 100vw, 66vw"
-                                          : "(max-width: 768px) 100vw, 33vw"
-                                      }
-                                      className={`${mediaFitClass} transition-transform duration-500 group-hover:scale-105 ${getEnhanceClass(
-                                        item.enhance
-                                      )}`}
-                                    />
-                                  )}
-                                </div>
-                              </div>
+                                className={`object-cover transition-transform duration-500 group-hover:scale-105 ${getEnhanceClass(
+                                  item.enhance
+                                )}`}
+                              />
+                            )}
 
-                              {/* Compact Enlarge Trigger */}
-                              <span
-                                aria-hidden="true"
-                                className="absolute bottom-2.5 right-2.5 inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/75 backdrop-blur-sm border border-white/15 text-zinc-200 opacity-85 group-hover:opacity-100 group-hover:bg-[#F2B84B] group-hover:border-[#F2B84B] group-hover:text-black transition-all duration-200"
-                              >
-                                <Expand className="h-3.5 w-3.5" />
-                              </span>
-                            </button>
-                          </article>
-                        );
-                      })}
+                            <span
+                              aria-hidden="true"
+                              className="absolute bottom-2.5 right-2.5 inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/75 backdrop-blur-sm border border-white/15 text-zinc-200 opacity-85 group-hover:opacity-100 group-hover:bg-[#F2B84B] group-hover:border-[#F2B84B] group-hover:text-black transition-all duration-200"
+                            >
+                              <Expand className="h-3.5 w-3.5" />
+                            </span>
+                          </button>
+                        </article>
+                      ))}
                     </div>
                   </div>
                 );
@@ -645,45 +413,29 @@ export default function GalleryPage() {
                     transition={{ duration: 0.22, ease: EASE }}
                     className="relative w-full h-full flex items-center justify-center"
                   >
-                    <div
-                      className={
-                        activeItem.rotate
-                          ? "absolute inset-0 overflow-hidden bg-black [container-type:size]"
-                          : "relative w-full h-full"
-                      }
-                    >
-                      <div className={getRotateWrapperClass(activeItem.rotate)}>
-                        {activeItem.type === "video" ? (
-                          <video
-                            src={activeItem.src}
-                            poster={activeItem.poster}
-                            controls
-                            autoPlay
-                            playsInline
-                            preload="auto"
-                            onLoadedData={(e) =>
-                              captureFromLiveVideo(
-                                e.currentTarget,
-                                activeItem.src
-                              )
-                            }
-                            className={`h-full w-full object-contain ${getEnhanceClass(
-                              activeItem.enhance
-                            )}`}
-                          />
-                        ) : (
-                          <Image
-                            src={activeItem.src}
-                            alt={activeItem.title}
-                            fill
-                            sizes="(max-width: 1024px) 100vw, 1024px"
-                            className={`object-contain ${getEnhanceClass(
-                              activeItem.enhance
-                            )}`}
-                          />
-                        )}
-                      </div>
-                    </div>
+                    {activeItem.type === "video" ? (
+                      <video
+                        src={activeItem.src}
+                        poster={activeItem.poster}
+                        controls
+                        autoPlay
+                        playsInline
+                        preload="auto"
+                        className={`h-full w-full object-contain ${getEnhanceClass(
+                          activeItem.enhance
+                        )}`}
+                      />
+                    ) : (
+                      <Image
+                        src={activeItem.src}
+                        alt={activeItem.title}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 1024px"
+                        className={`object-contain ${getEnhanceClass(
+                          activeItem.enhance
+                        )}`}
+                      />
+                    )}
                   </motion.div>
                 </AnimatePresence>
 
@@ -717,7 +469,7 @@ export default function GalleryPage() {
                 )}
               </div>
 
-              {/* Footer Caption & Quick Thumbnail Strip (Static Images & Cached Initial Video Frames) */}
+              {/* Footer Caption & Quick Thumbnail Strip */}
               <div className="px-5 sm:px-6 py-4 bg-white/[0.02] border-t border-white/10 space-y-3">
                 <p className="text-[13.5px] sm:text-[14px] text-zinc-300 text-left leading-relaxed">
                   {activeItem.caption}
@@ -727,11 +479,6 @@ export default function GalleryPage() {
                   <div className="flex items-center gap-2 overflow-x-auto pt-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {visibleItems.map((thumb, idx) => {
                       const isCurrent = idx === activeIndex;
-                      const isThumbSideways =
-                        thumb.rotate === 90 || thumb.rotate === -90;
-                      const thumbFitClass = isThumbSideways
-                        ? "object-contain"
-                        : "object-cover";
                       const uniquePoster =
                         thumb.type === "video" &&
                         thumb.poster &&
@@ -758,36 +505,22 @@ export default function GalleryPage() {
                               : "border-white/15 opacity-55 hover:opacity-90"
                           }`}
                         >
-                          <div
-                            className={
-                              thumb.rotate
-                                ? "absolute inset-0 overflow-hidden bg-black [container-type:size]"
-                                : "relative h-full w-full"
-                            }
-                          >
-                            <div
-                              className={getRotateWrapperClass(thumb.rotate)}
-                            >
-                              {thumbImageSrc ? (
-                                <Image
-                                  src={thumbImageSrc}
-                                  alt=""
-                                  fill
-                                  sizes="64px"
-                                  className={`${thumbFitClass} ${getEnhanceClass(
-                                    thumb.enhance
-                                  )}`}
-                                />
-                              ) : (
-                                <VideoFrameThumb
-                                  src={thumb.src}
-                                  className={`h-full w-full ${thumbFitClass} ${getEnhanceClass(
-                                    thumb.enhance
-                                  )}`}
-                                />
-                              )}
-                            </div>
-                          </div>
+                          {thumbImageSrc ? (
+                            <Image
+                              src={thumbImageSrc}
+                              alt=""
+                              fill
+                              sizes="64px"
+                              className={`object-cover ${getEnhanceClass(
+                                thumb.enhance
+                              )}`}
+                            />
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="block h-full w-full bg-zinc-800"
+                            />
+                          )}
 
                           {thumb.type === "video" && (
                             <span

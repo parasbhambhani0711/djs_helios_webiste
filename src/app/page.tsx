@@ -75,6 +75,7 @@ function getRankBadge(highlight?: string): string | null {
 
 export default function Home() {
   const editionsTrackRef = useRef<HTMLDivElement | null>(null);
+  const [activeEditionIdx, setActiveEditionIdx] = useState(0);
   const [activeClip, setActiveClip] = useState<
     (typeof PRESS_CLIPPINGS)[number] | null
   >(null);
@@ -101,6 +102,27 @@ export default function Home() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeClip]);
+
+  const handleEditionsScroll = () => {
+    const el = editionsTrackRef.current;
+    if (!el || el.children.length === 0) return;
+    const firstCard = el.children[0] as HTMLElement;
+    const gap = window.innerWidth >= 640 ? 24 : 20;
+    const cardStep = firstCard.offsetWidth + gap;
+    const nextIdx = Math.round(el.scrollLeft / cardStep);
+    setActiveEditionIdx(Math.min(EDITIONS.length - 1, Math.max(0, nextIdx)));
+  };
+
+  const scrollToEdition = (index: number) => {
+    const el = editionsTrackRef.current;
+    if (!el) return;
+    const target = el.children[index] as HTMLElement | undefined;
+    if (!target) return;
+    el.scrollTo({
+      left: target.offsetLeft - el.offsetLeft,
+      behavior: "smooth",
+    });
+  };
 
   const scrollEditions = (direction: "left" | "right") => {
     const el = editionsTrackRef.current;
@@ -303,7 +325,8 @@ export default function Home() {
 
           <div
             ref={editionsTrackRef}
-            className="flex items-stretch gap-5 sm:gap-6 overflow-x-auto overflow-y-hidden overscroll-x-contain overscroll-y-auto snap-x snap-mandatory touch-auto pt-3 pb-8 -mb-5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+            onScroll={handleEditionsScroll}
+            className="flex items-stretch gap-5 sm:gap-6 overflow-x-auto overflow-y-hidden overscroll-x-contain overscroll-y-auto snap-x snap-mandatory touch-auto -mx-5 px-5 sm:mx-0 sm:px-0 pt-3 pb-6 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
           >
             {EDITIONS.map((car, idx) => {
               const rankBadge = getRankBadge(car.highlight);
@@ -318,7 +341,7 @@ export default function Home() {
                     delay: idx * 0.06,
                     ease: EASE,
                   }}
-                  className="w-[300px] sm:w-[345px] shrink-0 snap-start flex"
+                  className="w-[78vw] max-w-[290px] sm:w-[345px] sm:max-w-none shrink-0 snap-start flex"
                 >
                   <Link
                     href={`/cars#${editionAnchorId(car.edition)}`}
@@ -334,7 +357,7 @@ export default function Home() {
                           src={car.photo}
                           alt={car.photoAlt}
                           fill
-                          sizes="(max-width: 640px) 300px, 345px"
+                          sizes="(max-width: 640px) 290px, 345px"
                           className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                         />
 
@@ -416,6 +439,45 @@ export default function Home() {
                 </motion.div>
               );
             })}
+          </div>
+
+          {/* Pagination Dots + Counter + Mobile Swipe Hint */}
+          <div className="mt-2 flex items-center justify-between gap-4">
+            <div
+              className="flex items-center gap-2"
+              role="tablist"
+              aria-label="Solar editions"
+            >
+              {EDITIONS.map((car, idx) => {
+                const isActive = idx === activeEditionIdx;
+                return (
+                  <button
+                    key={car.edition}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Show ${car.edition}`}
+                    onClick={() => scrollToEdition(idx)}
+                    className={`h-1.5 transition-all duration-300 cursor-pointer ${
+                      isActive
+                        ? "w-7 bg-[#F2B84B]"
+                        : "w-2 bg-white/25 hover:bg-white/50"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-3 font-display text-[11px] font-bold uppercase tracking-[0.14em]">
+              <span className="sm:hidden text-zinc-400">Swipe →</span>
+              <span className="text-[#F2B84B] tabular-nums">
+                {String(activeEditionIdx + 1).padStart(2, "0")}
+                <span className="text-zinc-500">
+                  {" "}
+                  / {String(EDITIONS.length).padStart(2, "0")}
+                </span>
+              </span>
+            </div>
           </div>
         </div>
       </section>

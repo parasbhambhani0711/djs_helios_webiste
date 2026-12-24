@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import SubpageHeader from "../components/SubpageHeader";
 import { DIVISIONS } from "@/data/helios";
 
@@ -78,17 +78,13 @@ export default function SubsystemsPage() {
                     {division.summary}
                   </p>
 
-                  <ul className="mt-6 space-y-2.5 border-t border-white/15 pt-5">
+                  <ul className="mt-6 list-disc pl-5 space-y-2 border-t border-white/15 pt-5 marker:text-[#F2B84B]">
                     {division.focusAreas.map((point) => (
                       <li
                         key={point}
-                        className="flex items-start gap-2.5 text-[14px] leading-[1.6] text-zinc-200"
+                        className="text-[14px] leading-[1.6] text-zinc-200"
                       >
-                        <Check
-                          className="h-4 w-4 text-[#F2B84B] shrink-0 mt-1"
-                          aria-hidden="true"
-                        />
-                        <span>{point}</span>
+                        {point}
                       </li>
                     ))}
                   </ul>

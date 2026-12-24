@@ -41,6 +41,21 @@ function TeamPageInner() {
     a.displayName.localeCompare(b.displayName, "en", { sensitivity: "base" })
   );
 
+  const pastCohortsWithVed = PAST_COHORTS.map((cohort) => {
+    if (!cohort.season.includes("2025")) return cohort;
+    const alreadyPresent = cohort.members.some(
+      (m) => m.name.trim().toLowerCase() === "ved singh"
+    );
+    if (alreadyPresent) return cohort;
+    return {
+      ...cohort,
+      members: [
+        ...cohort.members,
+        { name: "Ved Singh", detail: "Team Member" },
+      ],
+    };
+  });
+
   return (
     <div className="min-h-screen overflow-x-hidden text-white">
       <SubpageHeader
@@ -279,18 +294,12 @@ function TeamPageInner() {
                             aria-hidden="true"
                             className="h-px flex-1 bg-white/12 group-hover:bg-[#F2B84B]/30 transition-colors"
                           />
-                          <span className="font-display text-[10.5px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
-                            2026–27
-                          </span>
                         </div>
 
                         <div className="min-w-0">
-                          <h3 className="font-display text-[19px] font-bold text-white leading-snug tracking-tight group-hover:text-[#F2B84B] transition-colors">
+                          <h3 className="font-display text-[20px] font-extrabold text-white leading-snug tracking-tight group-hover:text-[#F2B84B] transition-colors">
                             {junior.displayName}
                           </h3>
-                          <p className="mt-1 font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
-                            Junior Member
-                          </p>
                         </div>
                       </div>
                     </motion.article>
@@ -308,7 +317,7 @@ function TeamPageInner() {
           className="w-full py-20 lg:py-24"
         >
           <div className="max-w-[1160px] mx-auto px-5 sm:px-7 divide-y divide-white/15">
-            {PAST_COHORTS.map((cohort) => (
+            {pastCohortsWithVed.map((cohort) => (
               <motion.article
                 key={cohort.season}
                 initial={{ opacity: 0, y: 28 }}

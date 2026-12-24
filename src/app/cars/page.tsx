@@ -7,7 +7,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Award,
-  Check,
   Trophy,
 } from "lucide-react";
 import SubpageHeader from "../components/SubpageHeader";
@@ -234,17 +233,13 @@ export default function CarsPage() {
 
                           {/* Key Engineering Highlights */}
                           {item.highlights && item.highlights.length > 0 && (
-                            <ul className="mt-6 pt-5 border-t border-white/15 space-y-2.5">
+                            <ul className="mt-6 pt-5 border-t border-white/15 list-disc pl-5 space-y-2 marker:text-[#F2B84B]">
                               {item.highlights.map((pt) => (
                                 <li
                                   key={pt}
-                                  className="flex items-start gap-2.5 text-[13.5px] text-zinc-200"
+                                  className="text-[13.5px] text-zinc-200"
                                 >
-                                  <Check
-                                    className="h-4 w-4 text-[#F2B84B] shrink-0 mt-0.5"
-                                    aria-hidden="true"
-                                  />
-                                  <span>{pt}</span>
+                                  {pt}
                                 </li>
                               ))}
                             </ul>
@@ -335,7 +330,6 @@ export default function CarsPage() {
                   </Link>
                 </div>
               </div>
-
             </motion.div>
           </div>
         </div>

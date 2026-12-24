@@ -18,10 +18,17 @@ import { SITE_META } from "@/data/helios";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
+const WORKSHOP_NAME = "Shree Auto Care Pvt. Ltd.";
 const WORKSHOP_ADDRESS =
   "Plot No 6, Vir Sanghvi Marg, behind Shree Krishna Commercial Centre, Udyog Nagar, Goregaon West, Mumbai, Maharashtra 400104";
 
-const WORKSHOP_MAPS_URL = "https://maps.app.goo.gl/V8KDb7cJPSBf5GrBA";
+const WORKSHOP_EMBED_QUERY = `${WORKSHOP_NAME}, ${WORKSHOP_ADDRESS}`;
+const WORKSHOP_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+  WORKSHOP_EMBED_QUERY
+)}`;
+const COLLEGE_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+  SITE_META.address
+)}`;
 
 const linkedInUrl =
   SITE_META.socials.find((s) => s.name === "LinkedIn")?.href ??
@@ -203,7 +210,7 @@ export default function ContactPage() {
                 </div>
               </motion.div>
 
-              {/* Workshop Address (Primary + Maps Link) & College Address (Separate) */}
+              {/* Workshop Address & College Address */}
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -235,7 +242,7 @@ export default function ContactPage() {
                       </a>
                     </div>
                     <p className="text-[14.5px] leading-[1.7] text-zinc-200">
-                      DJS Helios Workshop, {WORKSHOP_ADDRESS}
+                      {WORKSHOP_NAME}, {WORKSHOP_ADDRESS}
                     </p>
                   </div>
                 </div>
@@ -248,9 +255,23 @@ export default function ContactPage() {
                     <Building2 className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400 block mb-1.5">
-                      College Address
-                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                        College Address
+                      </span>
+                      <a
+                        href={COLLEGE_MAPS_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-zinc-300 hover:text-[#F2B84B] transition-colors"
+                      >
+                        Open in Google Maps
+                        <ArrowUpRight
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    </div>
                     <p className="text-[14.5px] leading-[1.7] text-zinc-300">
                       {SITE_META.address}
                     </p>
@@ -319,35 +340,21 @@ export default function ContactPage() {
               className="lg:col-span-6 rounded-3xl overflow-hidden border border-white/10 relative min-h-[380px] lg:min-h-full flex flex-col bg-zinc-950"
             >
               <iframe
-                title="DJS Helios Workshop Location Map — Goregaon West, Mumbai"
+                title={`${WORKSHOP_NAME} — Goregaon West, Mumbai`}
                 src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                  WORKSHOP_ADDRESS
-                )}&t=&z=16&ie=UTF8&iwloc=&output=embed`}
+                  WORKSHOP_EMBED_QUERY
+                )}&t=&z=17&ie=UTF8&iwloc=A&output=embed`}
                 className="w-full h-full min-h-[380px] border-0 opacity-90 hover:opacity-100 transition-opacity"
                 loading="lazy"
                 allowFullScreen
               />
 
-              <a
-                href={WORKSHOP_MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group absolute bottom-4 left-4 right-4 p-3.5 rounded-2xl bg-black/90 hover:bg-black backdrop-blur-md border border-white/15 hover:border-[#F2B84B]/60 text-[12px] text-zinc-200 font-medium flex items-center justify-between gap-3 shadow-2xl transition-colors"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                  <span className="font-bold text-white truncate">
-                    DJS Helios Workshop · Goregaon (W)
-                  </span>
-                </div>
-                <span className="inline-flex items-center gap-1 text-[#F2B84B] text-[11px] font-semibold uppercase tracking-[0.08em] shrink-0">
-                  Open Map
-                  <ArrowUpRight
-                    className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                    aria-hidden="true"
-                  />
+              <div className="absolute bottom-4 left-4 right-4 p-3.5 rounded-2xl bg-black/90 backdrop-blur-md border border-white/15 text-[12px] text-zinc-200 font-medium flex items-center gap-2.5 shadow-2xl">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                <span className="font-bold text-white truncate">
+                  {WORKSHOP_NAME} · Goregaon (W)
                 </span>
-              </a>
+              </div>
             </motion.div>
           </div>
 

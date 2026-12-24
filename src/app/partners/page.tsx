@@ -280,7 +280,6 @@ export default function PartnersPage() {
                         <span className="text-[#F2B84B]">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
-                        <span>Partner</span>
                       </div>
 
                       {/* Transparent Logo Stage */}

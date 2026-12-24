@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  AnimatePresence,
   motion,
   useMotionValueEvent,
   useScroll,
@@ -21,6 +22,9 @@ const CARD_CHAMFER =
 const CURSOR_CHAMFER =
   "polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)";
 
+// Give each edition a full viewport height of scroll travel so it feels unhurried
+const VH_PER_EDITION = 100;
+
 export default function AchievementsScrollSection() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -30,21 +34,22 @@ export default function AchievementsScrollSection() {
     offset: ["start start", "end end"],
   });
 
+  // Softer, weighted spring for silky gliding motion
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 340,
-    damping: 36,
-    mass: 0.25,
+    stiffness: 110,
+    damping: 24,
+    mass: 0.6,
+    restDelta: 0.001,
   });
 
-  // Moves the chamfered index box smoothly along the vertical spine
-  const cursorTop = useTransform(smoothProgress, [0, 1], ["0%", "100%"]);
+  // GPU-composited transform instead of layout-thrashing `top`
+  const cursorY = useTransform(smoothProgress, [0, 1], ["0%", "100%"]);
   const lineScaleY = smoothProgress;
 
-  useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    const nextIdx = Math.min(
-      EDITIONS.length - 1,
-      Math.max(0, Math.floor(latest * EDITIONS.length))
-    );
+  // Drive activeIdx from smoothProgress so card switches stay synced with the gliding cursor
+  useMotionValueEvent(smoothProgress, "change", (latest) => {
+    const clamped = Math.min(0.9999, Math.max(0, latest));
+    const nextIdx = Math.floor(clamped * EDITIONS.length);
     setActiveIdx((prev) => (prev === nextIdx ? prev : nextIdx));
   });
 
@@ -53,7 +58,7 @@ export default function AchievementsScrollSection() {
     if (!el) return;
     const sectionTop = el.offsetTop;
     const scrollableDistance = el.offsetHeight - window.innerHeight;
-    const targetProgress = (index + 0.15) / EDITIONS.length;
+    const targetProgress = (index + 0.5) / EDITIONS.length;
     window.scrollTo({
       top: sectionTop + scrollableDistance * targetProgress,
       behavior: "smooth",
@@ -68,7 +73,7 @@ export default function AchievementsScrollSection() {
     <section
       ref={sectionRef}
       id="achievements"
-      style={{ height: `${EDITIONS.length * 55}vh` }}
+      style={{ height: `${EDITIONS.length * VH_PER_EDITION}vh` }}
       className="relative w-full border-b border-white/15"
     >
       {/* Sticky Viewport Stage */}
@@ -114,7 +119,7 @@ export default function AchievementsScrollSection() {
               <motion.div
                 aria-hidden="true"
                 style={{ scaleY: lineScaleY }}
-                className="absolute top-4 bottom-4 w-[2px] origin-top bg-[#F2B84B]"
+                className="absolute top-4 bottom-4 w-[2px] origin-top bg-[#F2B84B] will-change-transform"
               />
 
               {/* Subtle Milestone Notches Along Spine */}
@@ -131,7 +136,7 @@ export default function AchievementsScrollSection() {
                       className="group py-1.5 px-2 flex items-center justify-center cursor-pointer"
                     >
                       <span
-                        className={`block h-1.5 w-1.5 transition-colors duration-200 ${
+                        className={`block h-1.5 w-1.5 transition-colors duration-300 ${
                           passed
                             ? "bg-[#F2B84B]"
                             : "bg-zinc-700 group-hover:bg-[#F2B84B]"
@@ -142,11 +147,11 @@ export default function AchievementsScrollSection() {
                 })}
               </div>
 
-              {/* Sliding Chamfered Index Box Only (01 -> 07) */}
+              {/* Sliding Chamfered Index Box (GPU-accelerated) */}
               <div className="absolute top-4 bottom-4 inset-x-0 pointer-events-none">
                 <motion.div
-                  style={{ top: cursorTop }}
-                  className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 will-change-[top]"
+                  style={{ top: cursorY }}
+                  className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 will-change-transform"
                 >
                   <div
                     style={{ clipPath: CURSOR_CHAMFER }}
@@ -165,7 +170,7 @@ export default function AchievementsScrollSection() {
 
             {/* LEFT & RIGHT CONTENT */}
             <div className="contents">
-              {/* LEFT: Chamfered 4:3 Edition Plate (Pre-mounted layers for instant smooth crossfade) */}
+              {/* LEFT: Chamfered 4:3 Edition Plate (Smooth crossfade) */}
               <div className="order-2 md:order-1 w-full">
                 <div
                   style={{ clipPath: CARD_CHAMFER }}
@@ -183,10 +188,10 @@ export default function AchievementsScrollSection() {
                         fill
                         priority={idx === 0}
                         sizes="(max-width: 768px) 85vw, 45vw"
-                        className={`object-cover object-center transition-opacity duration-300 ease-out will-change-[opacity] ${
+                        className={`object-cover object-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] ${
                           idx === activeIdx
-                            ? "opacity-100 z-0"
-                            : "opacity-0 pointer-events-none"
+                            ? "opacity-100 scale-100 z-0"
+                            : "opacity-0 scale-[1.03] pointer-events-none"
                         }`}
                       />
                     ))}
@@ -220,40 +225,45 @@ export default function AchievementsScrollSection() {
 
                 {/* Mobile-only Compact Details Below Photo */}
                 <div className="mt-3.5 md:hidden text-left">
-                  <motion.div
-                    key={`${current.edition}-mobile`}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, ease: EASE }}
-                    className="p-4 bg-zinc-950 border border-white/15 border-l-2 border-l-[#F2B84B]"
-                  >
-                    <h3 className="font-display text-[16px] font-bold text-white leading-snug">
-                      {current.competition}
-                    </h3>
-                    <p className="mt-1.5 inline-flex items-start gap-1.5 text-[12px] font-semibold text-[#F2B84B]">
-                      <Trophy
-                        className="h-3.5 w-3.5 text-[#F2B84B] shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
-                      <span>{current.highlight}</span>
-                    </p>
-                    <p className="mt-2 text-[12.5px] leading-relaxed text-zinc-300 line-clamp-2">
-                      {current.summary}
-                    </p>
-                  </motion.div>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`${current.edition}-mobile`}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -12 }}
+                      transition={{ duration: 0.35, ease: EASE }}
+                      className="p-4 bg-zinc-950 border border-white/15 border-l-2 border-l-[#F2B84B]"
+                    >
+                      <h3 className="font-display text-[16px] font-bold text-white leading-snug">
+                        {current.competition}
+                      </h3>
+                      <p className="mt-1.5 inline-flex items-start gap-1.5 text-[12px] font-semibold text-[#F2B84B]">
+                        <Trophy
+                          className="h-3.5 w-3.5 text-[#F2B84B] shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <span>{current.highlight}</span>
+                      </p>
+                      <p className="mt-2 text-[12.5px] leading-relaxed text-zinc-300 line-clamp-2">
+                        {current.summary}
+                      </p>
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
 
               {/* RIGHT (DESKTOP): Chamfered Race-Record Specification Sheet */}
               <div className="hidden md:block order-3 w-full text-left">
-                <motion.article
-                  key={`${current.edition}-desktop`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2, ease: EASE }}
-                  style={{ clipPath: CARD_CHAMFER }}
-                  className="p-[1px] bg-gradient-to-br from-[#F2B84B]/50 via-white/15 to-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
-                >
+                <AnimatePresence mode="wait">
+                  <motion.article
+                    key={`${current.edition}-desktop`}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -14 }}
+                    transition={{ duration: 0.38, ease: EASE }}
+                    style={{ clipPath: CARD_CHAMFER }}
+                    className="p-[1px] bg-gradient-to-br from-[#F2B84B]/50 via-white/15 to-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+                  >
                     <div
                       style={{ clipPath: CARD_CHAMFER }}
                       className="bg-zinc-950 p-6 lg:p-7"
@@ -307,6 +317,7 @@ export default function AchievementsScrollSection() {
                       </ul>
                     </div>
                   </motion.article>
+                </AnimatePresence>
               </div>
             </div>
           </div>
