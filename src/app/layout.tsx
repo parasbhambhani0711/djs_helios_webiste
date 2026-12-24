@@ -21,7 +21,7 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://djs-helios.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.djshelios.com"
   ),
   title: "DJS Helios — Solar Electric Vehicle Committee, DJSCE Mumbai",
   description:
