@@ -702,7 +702,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 8. CURRENT TEAM — UNCROPPED SQUAD PHOTO & 3x2 MEMBER PORTRAITS */}
+      {/* 8. CURRENT TEAM — UNCROPPED SQUAD PHOTO & 5-MEMBER ROW */}
       <section
         id="team"
         className="w-full py-24 lg:py-28 border-b border-white/15"
@@ -778,8 +778,8 @@ export default function Home() {
             </div>
           </motion.div>
 
-          {/* Member Portraits (01–03 Top Row, 04–06 Bottom Row) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-7 gap-y-10">
+          {/* Member Portraits (5 Active Members — Single Row on Desktop) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-10">
             {CURRENT_SQUAD.map((member, idx) => (
               <motion.div
                 key={member.name}
@@ -787,13 +787,13 @@ export default function Home() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={VIEWPORT}
                 transition={{ duration: 0.55, delay: idx * 0.07, ease: EASE }}
-                className="flex flex-col items-center text-center border-t border-white/15 pt-4"
+                className="flex flex-col items-center text-center border-t border-white/15 pt-4 h-full"
               >
                 <div className="w-full flex items-center justify-start text-[12px] font-display font-bold text-[#F2B84B] mb-3">
                   <span>0{idx + 1}</span>
                 </div>
 
-                <div className="relative h-28 w-28 sm:h-32 sm:w-32 rounded-full overflow-hidden border-2 border-[#F2B84B]/70 bg-zinc-950 flex items-center justify-center font-display text-[28px] font-bold text-white">
+                <div className="relative h-28 w-28 sm:h-32 sm:w-32 rounded-full overflow-hidden border-2 border-[#F2B84B]/70 bg-zinc-950 flex items-center justify-center font-display text-[28px] font-bold text-white shrink-0">
                   {member.photo ? (
                     <Image
                       src={member.photo}
@@ -806,10 +806,11 @@ export default function Home() {
                     member.initials
                   )}
                 </div>
-                <span className="mt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F2B84B]">
+
+                <span className="mt-4 min-h-[1.5rem] flex items-center justify-center text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.1em] text-[#F2B84B] leading-tight whitespace-nowrap">
                   {member.role}
                 </span>
-                <h3 className="mt-1 font-display text-[17px] font-bold text-white">
+                <h3 className="mt-1 font-display text-[16px] sm:text-[17px] font-bold text-white leading-snug">
                   {member.name}
                 </h3>
               </motion.div>

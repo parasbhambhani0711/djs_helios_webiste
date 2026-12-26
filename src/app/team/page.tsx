@@ -151,7 +151,7 @@ function TeamPageInner() {
               </div>
             </motion.div>
 
-            {/* Leads & Heads (Balanced 3 × 2 Centered Layout) */}
+            {/* Leads & Heads (Balanced 3 + 2 Centered Layout) */}
             <div>
               <motion.div
                 initial={{ opacity: 0, y: 22 }}
@@ -206,7 +206,7 @@ function TeamPageInner() {
                       </div>
 
                       {/* Precision Double-Ring Portrait Frame */}
-                      <div className="p-1.5 rounded-full border border-white/15 group-hover:border-[#F2B84B]/60 transition-colors duration-300">
+                      <div className="p-1.5 rounded-full border border-white/15 group-hover:border-[#F2B84B]/60 transition-colors duration-300 shrink-0">
                         <div className="relative h-32 w-32 sm:h-36 sm:w-36 rounded-full overflow-hidden border-2 border-[#F2B84B]/85 group-hover:border-[#F2B84B] bg-black flex items-center justify-center transition-colors duration-300">
                           {member.photo ? (
                             <Image
@@ -226,10 +226,10 @@ function TeamPageInner() {
                         </div>
                       </div>
 
-                      <span className="mt-5 section-eyebrow text-[#F2B84B]">
+                      <span className="mt-5 min-h-[1.25rem] flex items-center justify-center section-eyebrow text-[#F2B84B] leading-tight whitespace-nowrap">
                         {member.role}
                       </span>
-                      <h3 className="mt-1 font-display text-[22px] font-bold text-white tracking-tight">
+                      <h3 className="mt-1 font-display text-[22px] font-bold text-white tracking-tight leading-snug">
                         {member.name}
                       </h3>
                     </div>
